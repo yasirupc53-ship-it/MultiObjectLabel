@@ -1,0 +1,83 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>ShipLabel • SAR annotation</title>
+<style>
+*{box-sizing:border-box}body{background:#101a23;color:#edf5fa;margin:0;font:15px system-ui;display:flex;flex-direction:column;height:100vh}header,footer,nav{display:flex;align-items:center;gap:10px;padding:12px 20px;flex-wrap:wrap}header{background:#1c2a37}b{font-size:21px;margin-right:12px}button,label{background:#324555;color:white;padding:9px 14px;border:0;border-radius:6px;font:inherit;cursor:pointer}button:hover,label:hover{filter:brightness(1.2)}.accent{background:#5ce1c2;color:#082828;font-weight:650}#pane{overflow:auto;flex:1;min-height:0;background:#070e15;position:relative}#stage{position:relative;user-select:none;cursor:crosshair}img,svg{position:absolute;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}#name{flex:1;overflow-wrap:anywhere;color:#b2c6d7;font-size:13px}#count{color:#5ce1c2}footer{font-size:14px;color:#bed0de}#intro{padding:10vh 10%;line-height:1.8}h1{font-size:28px}#status{color:#ffdc88}input{display:none}
+</style>
+<header><b>ShipLabel</b><label class="accent">Open JPG<input type=file id=file accept="image/jpeg,image/png,image/webp"></label><span id=name>Offline · Your images stay on this computer</span><label>Load TXT<input type=file id=load accept=".txt"></label><button id=save class=accent>Save YOLO TXT</button></header>
+<nav><button id=minus>−</button><span id=zoom>100%</span><button id=plus>+</button><button id=fit>Fit</button><button id=undo>Undo</button><span id=count>0 ships</span><span id=status></span></nav>
+<main id=pane><div id=intro><h1>Label one original scene at a time</h1>Open a JPG, then scroll over a ship to zoom in. Drag with the left mouse button to draw a tight box.<br>Hold the right mouse button and drag to move around. Click a box with the right button to remove it.<br>Save your TXT before switching scenes. To continue later, open the same image and load its TXT.</div><div id=stage hidden><img id=photo draggable=false><svg id=overlay></svg></div></main>
+<footer>Class 0 · ship &nbsp; | &nbsp; Wheel to zoom · Left drag to draw · Right drag to pan · Right click to delete · Ctrl+Z to undo · Ctrl+S to save</footer>
+<script>
+const $=s=>document.getElementById(s),pane=$('pane'),stage=$('stage'),photo=$('photo');
+let W=0,H=0,z=1,boxes=[],historyStack=[],dirty=false,stem='',drag=null
+const clamp=(v,m)=>Math.min(m,Math.max(0,v))
+function render(preview){
+ $('count').textContent=boxes.length+' ship'+(boxes.length===1?'':'s')
+ $('zoom').textContent=Math.round(z*100)+'%'
+ $('status').textContent=dirty?'Unsaved changes':''
+ $('overlay').innerHTML=(preview?[...boxes,preview]:boxes).map(([x,y,r,b],i)=>'<rect x="'+x*z+'" y="'+y*z+'" width="'+(r-x)*z+'" height="'+(b-y)*z+'" fill="none" stroke="'+(i===boxes.length?'#ffce60':'#4fffc6')+'" stroke-width="1.5"/>').join('')
+}
+function scale(v,x=pane.clientWidth/2,y=pane.clientHeight/2){
+ if(!W||drag)return
+ let a=(pane.scrollLeft+x)/z,b=(pane.scrollTop+y)/z
+ z=Math.max(.02,Math.min(32,v));stage.style.width=W*z+'px';stage.style.height=H*z+'px'
+ pane.scrollLeft=a*z-x;pane.scrollTop=b*z-y;render()
+}
+function fit(){scale(Math.min(pane.clientWidth/W,pane.clientHeight/H,1));pane.scrollTo(0,0)}
+$('fit').onclick=fit;$('minus').onclick=()=>scale(z/1.4);$('plus').onclick=()=>scale(z*1.4)
+pane.addEventListener('wheel',e=>{if(!W)return;e.preventDefault();let t=pane.getBoundingClientRect();scale(z*(e.deltaY<0?1.3:1/1.3),e.clientX-t.left,e.clientY-t.top)},{passive:false})
+$('file').onchange=async e=>{
+ let f=e.target.files[0];e.target.value='';if(!f||(dirty&&!confirm('Discard unsaved changes?')))return
+ let tmp=new Image();tmp.src=URL.createObjectURL(f)
+ try{await tmp.decode()}catch{URL.revokeObjectURL(tmp.src);return alert('Cannot open this image.')}
+ if(photo.src)URL.revokeObjectURL(photo.src)
+ photo.src=tmp.src;W=tmp.naturalWidth;H=tmp.naturalHeight;stem=f.name.replace(/\.[^.]+$/,'')
+ $('name').textContent=f.name+'   ·   '+W+' × '+H;$('intro').hidden=true;stage.hidden=false
+ boxes=[];historyStack=[];dirty=false;drag=null;fit()
+}
+function change(next){historyStack.push(boxes);boxes=next;dirty=true;render()}
+$('undo').onclick=()=>{if(historyStack.length){boxes=historyStack.pop();dirty=true;render()}}
+function point(e){let t=stage.getBoundingClientRect();return [clamp((e.clientX-t.left)/z,W),clamp((e.clientY-t.top)/z,H)]}
+function rect(e){let [x,y]=point(e);return [Math.floor(Math.min(x,drag.x)),Math.floor(Math.min(y,drag.y)),Math.ceil(Math.max(x,drag.x)),Math.ceil(Math.max(y,drag.y))]}
+stage.oncontextmenu=e=>e.preventDefault()
+stage.onpointerdown=e=>{
+ if(drag||![0,2].includes(e.button))return
+ e.preventDefault();stage.setPointerCapture(e.pointerId)
+ let [x,y]=point(e);drag={x,y,a:e.clientX,b:e.clientY,l:pane.scrollLeft,t:pane.scrollTop,pan:e.button===2}
+}
+stage.onpointermove=e=>{
+ if(!drag)return
+ if(drag.pan){pane.scrollLeft=drag.l+drag.a-e.clientX;pane.scrollTop=drag.t+drag.b-e.clientY}
+ else render(rect(e))
+}
+stage.onpointerup=e=>{
+ if(!drag)return
+ let d=drag,q=rect(e);drag=null
+ let moved=Math.hypot(d.a-e.clientX,d.b-e.clientY)>=3
+ if(d.pan&&!moved){
+  for(let i=boxes.length-1;i>=0;i--){let [x,y,r,b]=boxes[i];if(d.x>=x&&d.x<=r&&d.y>=y&&d.y<=b){change(boxes.filter((_,j)=>j!==i));break}}
+ }else if(!d.pan&&moved&&q[2]>q[0]&&q[3]>q[1])change([...boxes,q])
+ render()
+}
+stage.onpointercancel=()=>{drag=null;render()}
+$('save').onclick=()=>{
+ if(!W)return alert('Open an image first.')
+ if(!boxes.length&&!confirm('Save an empty label only if you verified there are no ships. Continue?'))return
+ let text=boxes.map(([x,y,r,b])=>'0 '+[(x+r)/(2*W),(y+b)/(2*H),(r-x)/W,(b-y)/H].map(v=>v.toFixed(9)).join(' ')+'\n').join('')
+ let a=document.createElement('a');a.download=stem+'.txt';a.href=URL.createObjectURL(new Blob([text],{type:'text/plain'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);dirty=false;render();$('status').textContent='Check Downloads for '+a.download
+}
+$('load').onchange=async e=>{
+ let f=e.target.files[0];e.target.value='';if(!f)return
+ if(!W)return alert('Open the matching image first.')
+ if(f.name!==stem+'.txt'&&!confirm('Filename differs. Is this the matching label?'))return
+ if(dirty&&!confirm('Replace unsaved boxes?'))return
+ try{
+ let next=(await f.text()).split(/\r?\n/).filter(s=>s.trim()).map(s=>{
+ let vals=s.trim().split(/\s+/).map(Number),[k,x,y,w,h]=vals
+ if(vals.length!==5||k!==0||!vals.every(Number.isFinite)||w<=0||h<=0||x-w/2<-.00001||y-h/2<-.00001||x+w/2>1.00001||y+h/2>1.00001)throw Error()
+ return [clamp((x-w/2)*W,W),clamp((y-h/2)*H,H),clamp((x+w/2)*W,W),clamp((y+h/2)*H,H)]
+ });change(next);dirty=false;render()
+ }catch{alert('Expected YOLO horizontal boxes with class 0.')}
+}
+window.onkeydown=e=>{if(e.ctrlKey&&['s','z'].includes(e.key.toLowerCase())){e.preventDefault();$(e.key.toLowerCase()==='s'?'save':'undo').click()}}
+window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=''}}
+</script></html>
