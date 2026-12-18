@@ -1,4 +1,4 @@
-# Upgrade ShipLabel to MultiObjectLabel with multi-class YOLO annotation
+# MultiObjectLabel with multi-class YOLO annotation
 
 Draw horizontal bounding boxes around ships in SAR imagery and export single-class YOLO detection labels. ShipLabel runs locally in a desktop browser. It has no build step, external scripts, or upload service.
 
