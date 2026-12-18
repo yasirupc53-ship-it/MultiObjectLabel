@@ -2,75 +2,89 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MultiObjectLabel • Offline HBB Annotation</title>
+<title>MultiObjectLabel 2.1.0 • Batch HBB Annotation</title>
 <style>
 :root{color-scheme:dark;--bg:#101a23;--panel:#1c2a37;--line:#34495a;--text:#edf5fa;--muted:#b2c6d7;--accent:#5ce1c2}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px system-ui;display:flex;flex-direction:column;height:100vh;overflow:hidden}
-header,nav,footer{display:flex;align-items:center;gap:9px;padding:10px 16px;flex-wrap:wrap;background:var(--panel)}
+header,nav,footer{display:flex;align-items:center;gap:8px;padding:9px 13px;flex-wrap:wrap;background:var(--panel)}
 header{border-bottom:1px solid var(--line)}nav{background:#17232e;border-bottom:1px solid var(--line)}
-.brand{font-size:21px;font-weight:750;margin-right:8px}.sub{color:var(--muted);font-size:12px}
-button,label,.btn{background:#324555;color:white;padding:8px 12px;border:0;border-radius:6px;font:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
-button:hover,label:hover{filter:brightness(1.15)}button:disabled{opacity:.45;cursor:not-allowed}.accent{background:var(--accent);color:#082828;font-weight:700}
-input[type=file]{display:none}input[type=text],select{background:#0e1821;color:var(--text);border:1px solid var(--line);border-radius:5px;padding:7px;min-width:0}
+.brand{font-size:20px;font-weight:750;margin-right:6px}.sub{color:var(--muted);font-size:12px}
+button,label{background:#324555;color:white;padding:8px 11px;border:0;border-radius:6px;font:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+button:hover,label:hover{filter:brightness(1.15)}button:disabled{opacity:.4;cursor:not-allowed}.accent{background:var(--accent);color:#082828;font-weight:700}
+input[type=file]{display:none}input[type=text]{background:#0e1821;color:var(--text);border:1px solid var(--line);border-radius:5px;padding:7px;width:100%;margin:8px 0}
 #filename{flex:1;min-width:120px;overflow-wrap:anywhere;color:var(--muted);font-size:12px}
 #workspace{display:flex;flex:1;min-height:0}
-#sidebar{width:245px;min-width:210px;background:#14212c;border-right:1px solid var(--line);padding:12px;overflow:auto}
+#sidebar{width:270px;min-width:230px;background:#14212c;border-right:1px solid var(--line);padding:10px;overflow:auto}
 #pane{overflow:auto;flex:1;min-width:0;background:#070e15;position:relative}
 #stage{position:relative;user-select:none;cursor:crosshair;margin:0}
-#photo{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;image-rendering:auto}
+#photo{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
 #overlay{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible}
-.section{font-weight:700;margin:4px 0 10px}.hint{color:var(--muted);font-size:12px;line-height:1.55}
-#classList{display:flex;flex-direction:column;gap:6px;margin:10px 0}
-.classrow{display:flex;align-items:center;gap:7px;padding:7px;border:1px solid transparent;border-radius:6px;cursor:pointer}
+.section{font-weight:700;margin:4px 0 8px}.hint{color:var(--muted);font-size:12px;line-height:1.5}
+#imageList{display:flex;flex-direction:column;gap:4px;margin:8px 0 15px}
+.imgrow{display:flex;align-items:center;gap:7px;padding:6px;border:1px solid transparent;border-radius:6px;cursor:pointer;min-width:0}
+.imgrow.active{background:#263b49;border-color:var(--accent)}
+.imgrow:hover{background:#203340}
+.thumb{width:48px;height:38px;object-fit:cover;border-radius:4px;background:#080f16;flex:none}
+.imgmeta{min-width:0;flex:1}.imgname{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.imgdetail{font-size:10px;color:var(--muted)}
+.dot{width:8px;height:8px;border-radius:50%;background:#657989;flex:none}.dot.done{background:var(--accent)}
+#classList{display:flex;flex-direction:column;gap:5px;margin:8px 0}
+.classrow{display:flex;align-items:center;gap:7px;padding:6px;border:1px solid transparent;border-radius:6px;cursor:pointer}
 .classrow.active{background:#263b49;border-color:var(--accent)}
 .swatch{width:13px;height:13px;border-radius:3px;flex:none;border:1px solid #ffffff66}
 .classname{flex:1;overflow-wrap:anywhere}.classcount{color:var(--muted);font-size:11px}
+#boxList{margin-top:10px;display:flex;flex-direction:column;gap:5px}
+.boxrow{padding:6px;border:1px solid var(--line);border-radius:5px;display:flex;gap:6px;align-items:center;font-size:11px}
+.boxrow button{padding:3px 6px;font-size:10px}
 #intro{padding:9vh 8%;line-height:1.8;max-width:850px;color:var(--muted)}#intro h1{color:var(--text);font-size:28px}
-footer{font-size:12px;color:var(--muted);border-top:1px solid var(--line)}
-#status{color:#ffdc88}#boxList{margin-top:14px;display:flex;flex-direction:column;gap:5px}
-.boxrow{padding:7px;border:1px solid var(--line);border-radius:5px;display:flex;gap:6px;align-items:center;font-size:12px}
-.boxrow button{padding:4px 7px;font-size:11px}
+footer{font-size:11px;color:var(--muted);border-top:1px solid var(--line)}
+#status{color:#ffdc88}#progress{color:var(--accent);font-size:12px}
 .modalback{position:fixed;inset:0;background:#0009;display:none;align-items:center;justify-content:center;z-index:10}
 .modal{background:#1c2a37;padding:18px;border:1px solid var(--line);border-radius:10px;width:min(360px,90vw)}
 .modal input{display:block;width:100%;margin:10px 0}
-@media(max-width:700px){#sidebar{width:190px;min-width:170px;padding:8px}.brand{font-size:18px}header,nav{padding:8px}}
+.smallbtn{font-size:11px;padding:5px 7px}
+@media(max-width:760px){#sidebar{width:220px;min-width:190px;padding:7px}.brand{font-size:17px}header,nav{padding:7px}}
 </style>
 </head>
 <body>
 <header>
- <span class="brand">MultiObjectLabel</span><span class="sub">Offline multi-class HBB annotation</span>
- <label class="accent">Open Image<input type="file" id="file" accept="image/jpeg,image/png,image/webp"></label>
- <span id="filename">Your images stay on this computer</span>
- <label>Load YOLO TXT<input type="file" id="load" accept=".txt"></label>
- <button id="save" class="accent">Save YOLO TXT</button>
- <button id="export">Export classes</button>
+ <span class="brand">MultiObjectLabel</span><span class="sub">v2.1.0 · Batch HBB</span>
+ <label class="accent">＋ Add images<input type="file" id="files" accept="image/jpeg,image/png,image/webp" multiple></label>
+ <label>＋ Add folder<input type="file" id="folder" accept="image/jpeg,image/png,image/webp" webkitdirectory directory multiple></label>
+ <span id="filename">Offline · images stay on this computer</span>
+ <button id="save" class="accent">Save current TXT</button>
+ <button id="export" class="accent">Export dataset ZIP</button>
 </header>
 <nav>
+ <button id="prev">← Previous</button><button id="next">Next →</button>
+ <span id="imagePosition">0 / 0 images</span><span id="progress">0 completed</span>
+ <span style="flex:1"></span>
  <button id="minus">−</button><span id="zoom">100%</span><button id="plus">+</button><button id="fit">Fit</button>
  <button id="undo">Undo</button><button id="redo">Redo</button>
  <span id="boxCount">0 objects</span><span id="status"></span>
 </nav>
 <div id="workspace">
  <aside id="sidebar">
+  <div class="section">Image queue</div><div class="hint">Add multiple images or select a folder. Select an image below to annotate it.</div>
+  <div id="imageList"><span class="hint">No images loaded.</span></div>
   <div class="section">Object classes</div>
-  <div class="hint">Choose a class, then draw a rectangular box around each object.</div>
+  <div class="hint">Choose a class, then draw boxes on the active image.</div>
   <div id="classList"></div>
-  <button id="addClass" class="accent">＋ Add class</button>
-  <button id="renameClass">Rename</button>
-  <button id="deleteClass">Delete</button>
-  <div class="section" style="margin-top:20px">Annotations</div>
+  <button id="addClass" class="accent smallbtn">＋ Add class</button>
+  <button id="renameClass" class="smallbtn">Rename</button>
+  <button id="deleteClass" class="smallbtn">Delete</button>
+  <div class="section" style="margin-top:16px">Current image boxes</div>
   <div id="boxList" class="hint">No boxes yet.</div>
  </aside>
  <main id="pane">
-  <div id="intro"><h1>Annotate multiple object categories</h1>
-  Open an image, select an object class, and draw a tight horizontal bounding box with the left mouse button.<br>
-  Right-click a box to delete it. Use the class list to switch categories. Save the annotation as a standard multi-class YOLO TXT file.<br><br>
-  <b>Supported format:</b> YOLO HBB — class_id, x_center, y_center, width, height (normalized 0–1).
+  <div id="intro"><h1>Batch annotate multiple images</h1>
+  Add several images or choose a folder. Select an image in the left queue, choose an object class, and draw a tight horizontal bounding box with the left mouse button.<br>
+  Annotations are retained separately for each image as you navigate. Export the complete dataset as one ZIP containing images, YOLO labels, <code>classes.txt</code>, and <code>data.yaml</code>.<br><br>
+  <b>Format:</b> YOLO HBB — class_id, x_center, y_center, width, height (normalized 0–1).
   </div>
   <div id="stage" hidden><img id="photo" draggable="false"><svg id="overlay"></svg></div>
  </main>
 </div>
-<footer>Left-drag: draw · Right-click box: delete · Wheel: zoom · Right-drag: pan · Ctrl+Z: undo · Ctrl+Y: redo · Ctrl+S: save</footer>
+<footer>Left-drag: draw · Right-click box: delete · Wheel: zoom · Right-drag: pan · Ctrl+Z: undo · Ctrl+Y: redo · Ctrl+S: save current label</footer>
 <div class="modalback" id="modal">
  <div class="modal"><b id="modalTitle">Add class</b><input id="classInput" type="text" maxlength="80" placeholder="Class name">
  <div style="display:flex;justify-content:flex-end;gap:8px"><button id="cancelModal">Cancel</button><button id="confirmModal" class="accent">Save</button></div></div>
@@ -79,48 +93,108 @@ footer{font-size:12px;color:var(--muted);border-top:1px solid var(--line)}
 const $=id=>document.getElementById(id),pane=$('pane'),stage=$('stage'),photo=$('photo');
 const palette=['#ffce60','#4fffc6','#69a7ff','#ff7c9c','#c79bff','#ff9b52','#8ee36b','#f58be8','#69d8e8','#e5e879'];
 let W=0,H=0,z=1,boxes=[],undoStack=[],redoStack=[],dirty=false,stem='',drag=null;
-let classes=[{name:'ship',color:palette[0]}],activeClass=0,modalMode='add';
+let classes=[{name:'ship',color:palette[0]}],activeClass=0;
+let images=[],current=-1,records=new Map(),objectUrls=new Map();
 const clamp=(v,m)=>Math.max(0,Math.min(m,v));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function snapshot(){undoStack.push(JSON.stringify({boxes,classes,activeClass}));if(undoStack.length>100)undoStack.shift();redoStack=[]}
 function changed(){dirty=true;render()}
-function doUndo(src,dst){if(!src.length)return;dst.push(JSON.stringify({boxes,classes,activeClass}));let s=JSON.parse(src.pop());boxes=s.boxes;classes=s.classes;activeClass=Math.min(s.activeClass,classes.length-1);dirty=true;render()}
+function saveRecord(){if(current<0)return;records.set(current,{boxes:boxes.map(b=>({...b})),width:W,height:H,dirty});}
+function restoreRecord(){let rec=records.get(current);boxes=rec?rec.boxes.map(b=>({...b})):[];dirty=rec?rec.dirty:false;undoStack=[];redoStack=[];activeClass=Math.min(activeClass,classes.length-1);render()}
+function updateProgress(){
+ let done=images.filter((f,i)=>{let a=(i===current)?{boxes}:records.get(i);return a&&a.boxes.length>0}).length;
+ $('progress').textContent=done+' with boxes';
+ $('imagePosition').textContent=(current+1)+' / '+images.length+' images';
+ $('prev').disabled=current<=0;$('next').disabled=current<0||current>=images.length-1;
+}
+function renderImages(){
+ if(current>=0)records.set(current,{boxes:boxes.map(b=>({...b})),width:W,height:H,dirty});
+ $('imageList').innerHTML=images.map((f,i)=>{let r=records.get(i),n=r?r.boxes.length:0;return `<div class="imgrow ${i===current?'active':''}" data-image="${i}"><img class="thumb" src="${objectUrls.get(i)}"><div class="imgmeta"><div class="imgname" title="${esc(f.webkitRelativePath||f.name)}">${esc(f.name)}</div><div class="imgdetail">${n} object${n===1?'':'s'} · ${r&&r.width? r.width+'×'+r.height:'not opened'}</div></div><span class="dot ${n?'done':''}"></span></div>`}).join('')||'<span class="hint">No images loaded.</span>';
+ document.querySelectorAll('[data-image]').forEach(el=>el.onclick=()=>openImage(Number(el.dataset.image)));
+ updateProgress();
+}
 function render(preview=null){
  $('boxCount').textContent=boxes.length+' object'+(boxes.length===1?'':'s');
  $('zoom').textContent=Math.round(z*100)+'%';$('status').textContent=dirty?'Unsaved changes':'';
  $('classList').innerHTML=classes.map((c,i)=>`<div class="classrow ${i===activeClass?'active':''}" data-class="${i}"><span class="swatch" style="background:${c.color}"></span><span class="classname">${esc(c.name)}</span><span class="classcount">${boxes.filter(b=>b.c===i).length}</span></div>`).join('');
  document.querySelectorAll('.classrow').forEach(el=>el.onclick=()=>{activeClass=+el.dataset.class;render()});
  $('deleteClass').disabled=classes.length<=1;
- $('renameClass').disabled=!classes.length;
  let shown=preview?[...boxes,preview]:boxes;
- $('overlay').setAttribute('viewBox',`0 0 ${W*z} ${H*z}`);
- $('overlay').setAttribute('width',W*z);$('overlay').setAttribute('height',H*z);
- $('overlay').innerHTML=shown.map((b,i)=>{let c=classes[b.c]||classes[0],isPreview=preview&&i===shown.length-1;return `<rect x="${b.x*z}" y="${b.y*z}" width="${(b.r-b.x)*z}" height="${(b.b-b.y)*z}" fill="${c.color}" fill-opacity=".08" stroke="${c.color}" stroke-width="${Math.max(1.5,1.5*z/Math.max(z,1))}"/><text x="${b.x*z+3}" y="${Math.max(12,b.y*z-4)}" fill="${c.color}" font-size="13" font-weight="700">${esc(c.name)}${isPreview?'':''}</text>`}).join('');
+ if(W&&H){$('overlay').setAttribute('viewBox',`0 0 ${W*z} ${H*z}`);$('overlay').setAttribute('width',W*z);$('overlay').setAttribute('height',H*z);}
+ $('overlay').innerHTML=shown.map((b,i)=>{let c=classes[b.c]||classes[0];return `<rect x="${b.x*z}" y="${b.y*z}" width="${(b.r-b.x)*z}" height="${(b.b-b.y)*z}" fill="${c.color}" fill-opacity=".08" stroke="${c.color}" stroke-width="1.5"/><text x="${b.x*z+3}" y="${Math.max(12,b.y*z-4)}" fill="${c.color}" font-size="13" font-weight="700">${esc(c.name)}</text>`}).join('');
  $('boxList').innerHTML=boxes.length?boxes.map((b,i)=>`<div class="boxrow"><span class="swatch" style="background:${(classes[b.c]||classes[0]).color}"></span><span style="flex:1">#${i+1} ${esc((classes[b.c]||classes[0]).name)}</span><button data-edit="${i}">Class</button><button data-del="${i}">×</button></div>`).join(''):'<span class="hint">No boxes yet.</span>';
  document.querySelectorAll('[data-del]').forEach(el=>el.onclick=()=>{snapshot();boxes.splice(+el.dataset.del,1);changed()});
  document.querySelectorAll('[data-edit]').forEach(el=>el.onclick=()=>{let i=+el.dataset.edit;let v=prompt('Enter class ID (0–'+(classes.length-1)+') or class name:',String(boxes[i].c));if(v===null)return;let n=Number(v),idx=Number.isInteger(n)&&String(v).trim()!==''?n:classes.findIndex(c=>c.name.toLowerCase()===v.toLowerCase());if(idx<0||idx>=classes.length)return alert('Unknown class.');snapshot();boxes[i].c=idx;changed()});
+ renderImages();
 }
 function scale(v,x=pane.clientWidth/2,y=pane.clientHeight/2){if(!W||drag)return;let a=(pane.scrollLeft+x)/z,b=(pane.scrollTop+y)/z;z=Math.max(.03,Math.min(20,v));stage.style.width=W*z+'px';stage.style.height=H*z+'px';pane.scrollLeft=a*z-x;pane.scrollTop=b*z-y;render()}
 function fit(){if(!W)return;scale(Math.min(pane.clientWidth/W,pane.clientHeight/H,1));pane.scrollTo(0,0)}
 $('fit').onclick=fit;$('minus').onclick=()=>scale(z/1.4);$('plus').onclick=()=>scale(z*1.4);
 pane.addEventListener('wheel',e=>{if(!W)return;e.preventDefault();let t=pane.getBoundingClientRect();scale(z*(e.deltaY<0?1.25:1/1.25),e.clientX-t.left,e.clientY-t.top)},{passive:false});
-$('file').onchange=async e=>{let f=e.target.files[0];e.target.value='';if(!f||(dirty&&!confirm('Discard unsaved changes?')))return;let tmp=new Image();tmp.src=URL.createObjectURL(f);try{await tmp.decode()}catch{return alert('Cannot open this image.')}if(photo.src)URL.revokeObjectURL(photo.src);photo.src=tmp.src;W=tmp.naturalWidth;H=tmp.naturalHeight;stem=f.name.replace(/\.[^.]+$/,'');$('filename').textContent=f.name+' · '+W+' × '+H;$('intro').hidden=true;stage.hidden=false;boxes=[];undoStack=[];redoStack=[];dirty=false;drag=null;fit();render()};
+function uniqueFiles(list){let seen=new Set(images.map(f=>(f.webkitRelativePath||f.name)+'|'+f.size+'|'+f.lastModified));let added=0;for(let f of list){if(!/^image\/(jpeg|png|webp)$/.test(f.type))continue;let key=(f.webkitRelativePath||f.name)+'|'+f.size+'|'+f.lastModified;if(seen.has(key))continue;seen.add(key);images.push(f);let idx=images.length-1;objectUrls.set(idx,URL.createObjectURL(f));added++}renderImages();return added}
+$('files').onchange=e=>{let n=uniqueFiles([...e.target.files]);e.target.value='';if(n&&current<0)openImage(0);if(!n)alert('No new supported JPG, PNG, or WebP images were added.')};
+$('folder').onchange=e=>{let n=uniqueFiles([...e.target.files]);e.target.value='';if(n&&current<0)openImage(0);if(!n)alert('No new supported JPG, PNG, or WebP images were found in that folder.')};
+async function openImage(i){
+ if(i<0||i>=images.length||i===current)return;
+ if(current>=0)saveRecord();
+ let f=images[i],url=objectUrls.get(i),tmp=new Image();tmp.src=url;
+ try{await tmp.decode()}catch{return alert('Cannot open '+f.name)}
+ current=i;photo.src=url;W=tmp.naturalWidth;H=tmp.naturalHeight;stem=f.name.replace(/\.[^.]+$/,'');
+ $('filename').textContent=(f.webkitRelativePath||f.name)+' · '+W+' × '+H;
+ $('intro').hidden=true;stage.hidden=false;z=1;drag=null;
+ let rec=records.get(i);boxes=rec?rec.boxes.map(b=>({...b})):[];dirty=rec?rec.dirty:false;
+ undoStack=[];redoStack=[];stage.style.width=W+'px';stage.style.height=H+'px';fit();render();
+}
+$('prev').onclick=()=>openImage(current-1);$('next').onclick=()=>openImage(current+1);
 function point(e){let t=stage.getBoundingClientRect();return [clamp((e.clientX-t.left)/z,W),clamp((e.clientY-t.top)/z,H)]}
 function makeRect(e){let [x,y]=point(e);return {x:Math.floor(Math.min(x,drag.x)),y:Math.floor(Math.min(y,drag.y)),r:Math.ceil(Math.max(x,drag.x)),b:Math.ceil(Math.max(y,drag.y)),c:activeClass}}
 stage.oncontextmenu=e=>e.preventDefault();
-stage.onpointerdown=e=>{if(drag||![0,2].includes(e.button))return;e.preventDefault();stage.setPointerCapture(e.pointerId);let [x,y]=point(e);drag={x,y,px:e.clientX,py:e.clientY,l:pane.scrollLeft,t:pane.scrollTop,pan:e.button===2,button:e.button}};
+stage.onpointerdown=e=>{if(drag||![0,2].includes(e.button))return;e.preventDefault();stage.setPointerCapture(e.pointerId);let [x,y]=point(e);drag={x,y,px:e.clientX,py:e.clientY,l:pane.scrollLeft,t:pane.scrollTop,pan:e.button===2}};
 stage.onpointermove=e=>{if(!drag)return;if(drag.pan){pane.scrollLeft=drag.l+drag.px-e.clientX;pane.scrollTop=drag.t+drag.py-e.clientY}else render(makeRect(e))};
 stage.onpointerup=e=>{if(!drag)return;let d=drag,q=makeRect(e);drag=null;let moved=Math.hypot(d.px-e.clientX,d.py-e.clientY)>=3;if(d.pan){if(!moved){let [x,y]=[d.x,d.y];for(let i=boxes.length-1;i>=0;i--){let b=boxes[i];if(x>=b.x&&x<=b.r&&y>=b.y&&y<=b.b){snapshot();boxes.splice(i,1);changed();break}}}}else if(moved&&q.r>q.x&&q.b>q.y){snapshot();boxes.push(q);changed()}render()};
 stage.onpointercancel=()=>{drag=null;render()};
 function showModal(mode){modalMode=mode;$('modalTitle').textContent=mode==='add'?'Add object class':'Rename object class';$('classInput').value=mode==='rename'?classes[activeClass].name:'';$('modal').style.display='flex';$('classInput').focus()}
-$('addClass').onclick=()=>showModal('add');$('renameClass').onclick=()=>showModal('rename');$('cancelModal').onclick=()=>{$('modal').style.display='none'};
+let modalMode='add';
+$('addClass').onclick=()=>showModal('add');$('renameClass').onclick=()=>showModal('rename');$('cancelModal').onclick=()=>$('modal').style.display='none';
 $('confirmModal').onclick=()=>{let name=$('classInput').value.trim();if(!name)return alert('Enter a class name.');if(classes.some((c,i)=>c.name.toLowerCase()===name.toLowerCase()&&(modalMode==='add'||i!==activeClass)))return alert('That class already exists.');snapshot();if(modalMode==='add'){classes.push({name,color:palette[classes.length%palette.length]});activeClass=classes.length-1}else classes[activeClass].name=name;$('modal').style.display='none';changed()};
-$('deleteClass').onclick=()=>{if(classes.length<=1)return;if(!confirm('Delete this class and all its annotations?'))return;snapshot();boxes=boxes.filter(b=>b.c!==activeClass).map(b=>({...b,c:b.c>activeClass?b.c-1:b.c}));classes.splice(activeClass,1);activeClass=Math.max(0,Math.min(activeClass,classes.length-1));changed()};
+$('deleteClass').onclick=()=>{if(classes.length<=1)return;if(!confirm('Delete this class and all its annotations across every image?'))return;snapshot();for(let [i,r] of records){r.boxes=r.boxes.filter(b=>b.c!==activeClass).map(b=>({...b,c:b.c>activeClass?b.c-1:b.c}));records.set(i,r)}boxes=boxes.filter(b=>b.c!==activeClass).map(b=>({...b,c:b.c>activeClass?b.c-1:b.c}));classes.splice(activeClass,1);activeClass=Math.max(0,Math.min(activeClass,classes.length-1));changed()};
+function yoloText(arr,w,h){return arr.map(b=>`${b.c} ${[(b.x+b.r)/(2*w),(b.y+b.b)/(2*h),(b.r-b.x)/w,(b.b-b.y)/h].map(v=>v.toFixed(9)).join(' ')}`).join('\n')+(arr.length?'\n':'')}
 function download(name,content,type='text/plain'){let a=document.createElement('a');a.download=name;a.href=URL.createObjectURL(new Blob([content],{type}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
-$('save').onclick=()=>{if(!W)return alert('Open an image first.');if(!boxes.length&&!confirm('Save an empty label?'))return;let txt=boxes.map(b=>`${b.c} ${[(b.x+b.r)/(2*W),(b.y+b.b)/(2*H),(b.r-b.x)/W,(b.b-b.y)/H].map(v=>v.toFixed(9)).join(' ')}`).join('\n');download(stem+'.txt',txt+(txt?'\n':''));dirty=false;render();$('status').textContent='Saved '+stem+'.txt'};
-$('export').onclick=()=>{download('classes.txt',classes.map(c=>c.name).join('\n')+'\n');download('data.yaml',`# Update path to your dataset root\npath: .\ntrain: images/train\nval: images/val\nnames:\n${classes.map((c,i)=>`  ${i}: ${JSON.stringify(c.name)}`).join('\n')}\n`)};
-$('load').onchange=async e=>{let f=e.target.files[0];e.target.value='';if(!f)return;if(!W)return alert('Open the matching image first.');if(dirty&&!confirm('Replace unsaved boxes?'))return;try{let lines=(await f.text()).split(/\r?\n/).filter(s=>s.trim()),next=lines.map(line=>{let v=line.trim().split(/\s+/),id=Number(v[0]),a=v.slice(1).map(Number);if(v.length!==5||!Number.isInteger(id)||id<0||id>=classes.length||!a.every(Number.isFinite))throw Error();let [cx,cy,w,h]=a;if(w<=0||h<=0||cx-w/2<-.00001||cy-h/2<-.00001||cx+w/2>1.00001||cy+h/2>1.00001)throw Error();return{x:clamp((cx-w/2)*W,W),y:clamp((cy-h/2)*H,H),r:clamp((cx+w/2)*W,W),b:clamp((cy+h/2)*H,H),c:id}});snapshot();boxes=next;dirty=false;render()}catch{alert('Invalid YOLO HBB TXT or class ID not present in the current class list. Load/create matching classes first.')}};
-$('undo').onclick=()=>doUndo(undoStack,redoStack);$('redo').onclick=()=>doUndo(redoStack,undoStack);
+$('save').onclick=()=>{if(current<0)return alert('Add images first.');saveRecord();download(stem+'.txt',yoloText(boxes,W,H));dirty=false;records.get(current).dirty=false;render();$('status').textContent='Saved '+stem+'.txt'};
+function crc32(data){let c=~0;for(let i=0;i<data.length;i++){c^=data[i];for(let j=0;j<8;j++)c=(c>>>1)^((c&1)?0xedb88320:0)}return (~c)>>>0}
+function zipStore(files){
+ const enc=new TextEncoder(),parts=[],central=[];let offset=0;
+ const u16=n=>[n&255,(n>>>8)&255],u32=n=>[n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255];
+ for(const f of files){let name=enc.encode(f.name),data=f.data instanceof Uint8Array?f.data:new Uint8Array(f.data),crc=crc32(data);
+  let local=new Uint8Array([...u32(0x04034b50),...u16(20),...u16(0),...u16(0),...u16(0),...u16(0),...u32(crc),...u32(data.length),...u32(data.length),...u16(name.length),...u16(0),...name]);
+  parts.push(local,data);
+  let c=new Uint8Array([...u32(0x02014b50),...u16(20),...u16(20),...u16(0),...u16(0),...u16(0),...u16(0),...u32(crc),...u32(data.length),...u32(data.length),...u16(name.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(offset),...name]);
+  central.push(c);offset+=local.length+data.length;
+ }
+ let centralSize=central.reduce((s,a)=>s+a.length,0),end=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(files.length),...u16(files.length),...u32(centralSize),...u32(offset),...u16(0)]);
+ return new Blob([...parts,...central,end],{type:'application/zip'});
+}
+$('export').onclick=async()=>{
+ if(!images.length)return alert('Add images first.');
+ if(current>=0)saveRecord();
+ let files=[],labelCount=0;
+ for(let i=0;i<images.length;i++){
+  let f=images[i],rec=records.get(i),w=rec?.width,h=rec?.height;
+  if(i===current){w=W;h=H;rec={boxes:boxes.map(b=>({...b})),width:W,height:H};}
+  if(!w||!h){let im=new Image();im.src=objectUrls.get(i);try{await im.decode();w=im.naturalWidth;h=im.naturalHeight}catch{continue}}
+  let rel=(f.webkitRelativePath||f.name).replace(/\\/g,'/').split('/').pop();
+  files.push({name:'images/'+rel,data:new Uint8Array(await f.arrayBuffer())});
+  files.push({name:'labels/'+rel.replace(/\.[^.]+$/,'')+'.txt',data:new TextEncoder().encode(yoloText(rec?.boxes||[],w,h))});
+  if((rec?.boxes||[]).length)labelCount++;
+ }
+ files.push({name:'classes.txt',data:new TextEncoder().encode(classes.map(c=>c.name).join('\n')+'\n')});
+ let yaml=`# MultiObjectLabel export\npath: .\ntrain: images\nval: images\nnames:\n${classes.map((c,i)=>`  ${i}: ${JSON.stringify(c.name)}`).join('\n')}\n`;
+ files.push({name:'data.yaml',data:new TextEncoder().encode(yaml)});
+ let blob=zipStore(files),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='MultiObjectLabel_dataset.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
+ $('status').textContent=`Exported ${images.length} images · ${labelCount} annotated`;
+};
+$('undo').onclick=()=>{if(!undoStack.length)return;redoStack.push(JSON.stringify({boxes,classes,activeClass}));let s=JSON.parse(undoStack.pop());boxes=s.boxes;classes=s.classes;activeClass=s.activeClass;changed()};
+$('redo').onclick=()=>{if(!redoStack.length)return;undoStack.push(JSON.stringify({boxes,classes,activeClass}));let s=JSON.parse(redoStack.pop());boxes=s.boxes;classes=s.classes;activeClass=s.activeClass;changed()};
 window.onkeydown=e=>{if(e.ctrlKey&&e.key.toLowerCase()==='s'){e.preventDefault();$('save').click()}else if(e.ctrlKey&&e.key.toLowerCase()==='z'){e.preventDefault();$('undo').click()}else if(e.ctrlKey&&e.key.toLowerCase()==='y'){e.preventDefault();$('redo').click()}};
 window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=''}};
 render();
