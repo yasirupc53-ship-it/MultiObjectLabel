@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MultiObjectLabel 2.1.0 • Batch HBB Annotation</title>
+<title>MultiObjectLabel 2.1.1 • Batch HBB Annotation</title>
 <style>
 :root{color-scheme:dark;--bg:#101a23;--panel:#1c2a37;--line:#34495a;--text:#edf5fa;--muted:#b2c6d7;--accent:#5ce1c2}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px system-ui;display:flex;flex-direction:column;height:100vh;overflow:hidden}
@@ -47,7 +47,7 @@ footer{font-size:11px;color:var(--muted);border-top:1px solid var(--line)}
 </head>
 <body>
 <header>
- <span class="brand">MultiObjectLabel</span><span class="sub">v2.1.0 · Batch HBB</span>
+ <span class="brand">MultiObjectLabel</span><span class="sub">v2.1.1 · Batch HBB</span>
  <label class="accent">＋ Add images<input type="file" id="files" accept="image/jpeg,image/png,image/webp" multiple></label>
  <label>＋ Add folder<input type="file" id="folder" accept="image/jpeg,image/png,image/webp" webkitdirectory directory multiple></label>
  <span id="filename">Offline · images stay on this computer</span>
@@ -93,7 +93,7 @@ footer{font-size:11px;color:var(--muted);border-top:1px solid var(--line)}
 const $=id=>document.getElementById(id),pane=$('pane'),stage=$('stage'),photo=$('photo');
 const palette=['#ffce60','#4fffc6','#69a7ff','#ff7c9c','#c79bff','#ff9b52','#8ee36b','#f58be8','#69d8e8','#e5e879'];
 let W=0,H=0,z=1,boxes=[],undoStack=[],redoStack=[],dirty=false,stem='',drag=null;
-let classes=[{name:'ship',color:palette[0]}],activeClass=0;
+let classes=[],activeClass=-1;
 let images=[],current=-1,records=new Map(),objectUrls=new Map();
 const clamp=(v,m)=>Math.max(0,Math.min(m,v));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -116,9 +116,9 @@ function renderImages(){
 function render(preview=null){
  $('boxCount').textContent=boxes.length+' object'+(boxes.length===1?'':'s');
  $('zoom').textContent=Math.round(z*100)+'%';$('status').textContent=dirty?'Unsaved changes':'';
- $('classList').innerHTML=classes.map((c,i)=>`<div class="classrow ${i===activeClass?'active':''}" data-class="${i}"><span class="swatch" style="background:${c.color}"></span><span class="classname">${esc(c.name)}</span><span class="classcount">${boxes.filter(b=>b.c===i).length}</span></div>`).join('');
+ $('classList').innerHTML=classes.map((c,i)=>`<div class="classrow ${i===activeClass?'active':''}" data-class="${i}"><span class="swatch" style="background:${c.color}"></span><span class="classname">${esc(c.name)}</span><span class="classcount">${boxes.filter(b=>b.c===i).length}</span></div>`).join('')||'<span class="hint">No classes added. Click + Add class to start.</span>';
  document.querySelectorAll('.classrow').forEach(el=>el.onclick=()=>{activeClass=+el.dataset.class;render()});
- $('deleteClass').disabled=classes.length<=1;
+ $('deleteClass').disabled=activeClass<0; $('renameClass').disabled=activeClass<0;
  let shown=preview?[...boxes,preview]:boxes;
  if(W&&H){$('overlay').setAttribute('viewBox',`0 0 ${W*z} ${H*z}`);$('overlay').setAttribute('width',W*z);$('overlay').setAttribute('height',H*z);}
  $('overlay').innerHTML=shown.map((b,i)=>{let c=classes[b.c]||classes[0];return `<rect x="${b.x*z}" y="${b.y*z}" width="${(b.r-b.x)*z}" height="${(b.b-b.y)*z}" fill="${c.color}" fill-opacity=".08" stroke="${c.color}" stroke-width="1.5"/><text x="${b.x*z+3}" y="${Math.max(12,b.y*z-4)}" fill="${c.color}" font-size="13" font-weight="700">${esc(c.name)}</text>`}).join('');
@@ -149,15 +149,15 @@ $('prev').onclick=()=>openImage(current-1);$('next').onclick=()=>openImage(curre
 function point(e){let t=stage.getBoundingClientRect();return [clamp((e.clientX-t.left)/z,W),clamp((e.clientY-t.top)/z,H)]}
 function makeRect(e){let [x,y]=point(e);return {x:Math.floor(Math.min(x,drag.x)),y:Math.floor(Math.min(y,drag.y)),r:Math.ceil(Math.max(x,drag.x)),b:Math.ceil(Math.max(y,drag.y)),c:activeClass}}
 stage.oncontextmenu=e=>e.preventDefault();
-stage.onpointerdown=e=>{if(drag||![0,2].includes(e.button))return;e.preventDefault();stage.setPointerCapture(e.pointerId);let [x,y]=point(e);drag={x,y,px:e.clientX,py:e.clientY,l:pane.scrollLeft,t:pane.scrollTop,pan:e.button===2}};
+stage.onpointerdown=e=>{if(drag||![0,2].includes(e.button))return;if(e.button===0&&!classes[activeClass]){showModal('add');return;}e.preventDefault();stage.setPointerCapture(e.pointerId);let [x,y]=point(e);drag={x,y,px:e.clientX,py:e.clientY,l:pane.scrollLeft,t:pane.scrollTop,pan:e.button===2}};
 stage.onpointermove=e=>{if(!drag)return;if(drag.pan){pane.scrollLeft=drag.l+drag.px-e.clientX;pane.scrollTop=drag.t+drag.py-e.clientY}else render(makeRect(e))};
 stage.onpointerup=e=>{if(!drag)return;let d=drag,q=makeRect(e);drag=null;let moved=Math.hypot(d.px-e.clientX,d.py-e.clientY)>=3;if(d.pan){if(!moved){let [x,y]=[d.x,d.y];for(let i=boxes.length-1;i>=0;i--){let b=boxes[i];if(x>=b.x&&x<=b.r&&y>=b.y&&y<=b.b){snapshot();boxes.splice(i,1);changed();break}}}}else if(moved&&q.r>q.x&&q.b>q.y){snapshot();boxes.push(q);changed()}render()};
 stage.onpointercancel=()=>{drag=null;render()};
 function showModal(mode){modalMode=mode;$('modalTitle').textContent=mode==='add'?'Add object class':'Rename object class';$('classInput').value=mode==='rename'?classes[activeClass].name:'';$('modal').style.display='flex';$('classInput').focus()}
 let modalMode='add';
 $('addClass').onclick=()=>showModal('add');$('renameClass').onclick=()=>showModal('rename');$('cancelModal').onclick=()=>$('modal').style.display='none';
-$('confirmModal').onclick=()=>{let name=$('classInput').value.trim();if(!name)return alert('Enter a class name.');if(classes.some((c,i)=>c.name.toLowerCase()===name.toLowerCase()&&(modalMode==='add'||i!==activeClass)))return alert('That class already exists.');snapshot();if(modalMode==='add'){classes.push({name,color:palette[classes.length%palette.length]});activeClass=classes.length-1}else classes[activeClass].name=name;$('modal').style.display='none';changed()};
-$('deleteClass').onclick=()=>{if(classes.length<=1)return;if(!confirm('Delete this class and all its annotations across every image?'))return;snapshot();for(let [i,r] of records){r.boxes=r.boxes.filter(b=>b.c!==activeClass).map(b=>({...b,c:b.c>activeClass?b.c-1:b.c}));records.set(i,r)}boxes=boxes.filter(b=>b.c!==activeClass).map(b=>({...b,c:b.c>activeClass?b.c-1:b.c}));classes.splice(activeClass,1);activeClass=Math.max(0,Math.min(activeClass,classes.length-1));changed()};
+$('confirmModal').onclick=()=>{let name=$('classInput').value.trim();if(!name)return alert('Enter a class name.');if(classes.some((c,i)=>c.name.toLowerCase()===name.toLowerCase()&&(modalMode==='add'||i!==activeClass)))return alert('That class already exists.');undoStack=[];redoStack=[];if(modalMode==='add'){classes.push({name,color:palette[classes.length%palette.length]});activeClass=classes.length-1}else classes[activeClass].name=name;$('modal').style.display='none';changed()};
+$('deleteClass').onclick=()=>{if(!classes[activeClass])return;if(!confirm('Delete this class and all its annotations across every image?'))return;undoStack=[];redoStack=[];for(let [i,r] of records){r.boxes=r.boxes.filter(b=>b.c!==activeClass).map(b=>({...b,c:b.c>activeClass?b.c-1:b.c}));records.set(i,r)}boxes=boxes.filter(b=>b.c!==activeClass).map(b=>({...b,c:b.c>activeClass?b.c-1:b.c}));classes.splice(activeClass,1);activeClass=Math.min(activeClass,classes.length-1);changed()};
 function yoloText(arr,w,h){return arr.map(b=>`${b.c} ${[(b.x+b.r)/(2*w),(b.y+b.b)/(2*h),(b.r-b.x)/w,(b.b-b.y)/h].map(v=>v.toFixed(9)).join(' ')}`).join('\n')+(arr.length?'\n':'')}
 function download(name,content,type='text/plain'){let a=document.createElement('a');a.download=name;a.href=URL.createObjectURL(new Blob([content],{type}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
 $('save').onclick=()=>{if(current<0)return alert('Add images first.');saveRecord();download(stem+'.txt',yoloText(boxes,W,H));dirty=false;records.get(current).dirty=false;render();$('status').textContent='Saved '+stem+'.txt'};
@@ -176,6 +176,7 @@ function zipStore(files){
 }
 $('export').onclick=async()=>{
  if(!images.length)return alert('Add images first.');
+ if(!classes.length)return alert('Add at least one object class first.');
  if(current>=0)saveRecord();
  let files=[],labelCount=0;
  for(let i=0;i<images.length;i++){
